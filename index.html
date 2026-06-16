@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pizzi - Tu Chatbot de Pizza Favorito</title>
+  
+  <!-- Tailwind CSS CDN para Estilos Premium -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome para Iconografía del Menú y Botones -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Alpine.js CDN para Interactividad Reactiva Declarativa (Carga Diferida Segura con defer) -->
+  <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+
+  <style>
+    /* Evita que los elementos interactivos parpadeen al cargar la página */
+    [x-cloak] { display: none !important; }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          animation: {
+            'bounce-slow': 'bounce 3s infinite',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col font-sans selection:bg-red-500 selection:text-white" x-data="pizziApp">
+
+  <!-- Cabecera Premium de la Aplicación -->
+  <header class="bg-neutral-900 border-b border-neutral-800 py-4 px-6 sticky top-0 z-50 shadow-md">
+    <div class="max-w-6xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-red-600 p-2.5 rounded-2xl text-white shadow-lg shadow-red-600/30 animate-bounce-slow">
+          <i class="fa-solid fa-pizza-slice text-xl"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-black tracking-tight flex items-center gap-2 text-white">
+            PIZZI <span class="text-xs bg-red-600/25 text-red-500 px-2 py-0.5 rounded-full font-bold border border-red-500/20">WEB CHAT</span>
+          </h1>
+          <p class="text-xs text-neutral-400">Pizzas artesanales al instante</p>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-4 text-xs text-neutral-400">
+        <span class="flex items-center gap-1.5 bg-neutral-800 px-3 py-1.5 rounded-full border border-neutral-700">
+          <i class="fa-solid fa-circle text-emerald-400 text-[8px]"></i> Abierto 11:00 - 23:00
+        </span>
+        <button 
+          @click="resetChat()"
+          class="bg-neutral-800 hover:bg-neutral-700 text-neutral-200 px-3 py-1.5 rounded-full font-medium transition flex items-center gap-1 border border-neutral-700"
+        >
+          <i class="fa-solid fa-trash text-red-400 mr-1"></i> Reiniciar Asistente
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 overflow-hidden">
+    
+    <!-- Panel Izquierdo / Estado de la Sesión y Carrito Activo -->
+    <section class="lg:col-span-4 flex flex-col gap-5">
+      
+      <!-- Tarjeta de Información General -->
+      <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-red-500/5 rounded-full blur-2xl pointer-events-none"></div>
+        <h2 class="text-xs font-bold text-neutral-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-user-shield text-red-500"></i> Tu Sesión Activa
+        </h2>
+        
+        <div class="space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="bg-neutral-800 p-2.5 rounded-xl border border-neutral-700 mt-1">
+              <i class="fa-solid fa-location-dot text-amber-500 w-4 text-center"></i>
+            </div>
+            <div>
+              <p class="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">Sucursal Seleccionada</p>
+              <p class="text-sm font-bold text-neutral-200" x-text="userData.sucursal || 'No seleccionada'"></p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="bg-neutral-800 p-2.5 rounded-xl border border-neutral-700 mt-1">
+              <i class="fa-solid fa-user text-blue-500 w-4 text-center"></i>
+            </div>
+            <div>
+              <p class="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">Nombre del Cliente</p>
+              <p class="text-sm font-bold text-neutral-200" x-text="userData.nombre || 'Esperando datos...'"></p>
+            </div>
+          </div>
+
+          <div class="flex items-start gap-3">
+            <div class="bg-neutral-800 p-2.5 rounded-xl border border-neutral-700 mt-1">
+              <i class="fa-solid fa-id-card text-emerald-500 w-4 text-center"></i>
+            </div>
+            <div>
+              <p class="text-[10px] text-neutral-500 font-bold uppercase tracking-wider">Identificación / Cédula</p>
+              <p class="text-sm font-bold text-neutral-200" x-text="userData.cedula || 'Esperando cédula...'"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta de Carrito de Compras en Tiempo Real -->
+      <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 shadow-xl flex-1 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div>
+          <h2 class="text-xs font-bold text-neutral-400 uppercase tracking-widest mb-4 flex items-center justify-between">
+            <span class="flex items-center gap-2">
+              <i class="fa-solid fa-cart-shopping text-amber-500"></i> Carrito de Compras
+            </span>
+            <span 
+              x-show="userData.pizzaSelected" 
+              class="text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full"
+            >
+              Activo
+            </span>
+          </h2>
+
+          <!-- Carrito Vacío -->
+          <div x-show="!userData.pizzaSelected" class="text-center py-12 flex flex-col items-center justify-center text-neutral-500">
+            <div class="bg-neutral-800/50 p-4 rounded-full border border-neutral-800 mb-3 text-neutral-600">
+              <i class="fa-solid fa-pizza-slice text-3xl"></i>
+            </div>
+            <p class="text-sm">Tu carrito está vacío.</p>
+            <p class="text-xs text-neutral-600 mt-1">Sigue la conversación con Pizzi para ordenar.</p>
+          </div>
+
+          <!-- Carrito con Contenido -->
+          <div x-show="userData.pizzaSelected" class="space-y-4" x-cloak>
+            <div class="bg-neutral-800/50 p-4 rounded-2xl border border-neutral-800">
+              <div class="flex justify-between items-start">
+                <div>
+                  <h3 class="font-bold text-neutral-100 flex items-center gap-1.5 text-base" x-text="'Pizza ' + userData.pizzaSelected"></h3>
+                  <p 
+                    x-show="userData.tamanoSelected" 
+                    class="text-xs text-amber-400 font-bold uppercase tracking-wider mt-1" 
+                    x-text="'Tamaño: ' + userData.tamanoSelected"
+                  ></p>
+                </div>
+                <span class="font-extrabold text-neutral-100 text-lg" x-text="'$' + getBasePrice().toFixed(2)"></span>
+              </div>
+
+              <!-- Toppings para Pizza Personalizada -->
+              <div x-show="userData.pizzaSelected === 'Crea tu propia' && userData.customToppings.length > 0" class="mt-3 pt-3 border-t border-neutral-800" x-cloak>
+                <p class="text-[10px] text-neutral-400 font-bold uppercase tracking-wider mb-1.5">Ingredientes Añadidos:</p>
+                <div class="flex flex-wrap gap-1">
+                  <template x-for="topping in userData.customToppings" :key="topping">
+                    <span class="text-[10px] bg-neutral-800 text-neutral-300 px-2 py-0.5 rounded border border-neutral-700" x-text="topping + ' (+$' + toppingPrices[topping].toFixed(2) + ')'"></span>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <!-- Desglose de Precios -->
+            <div class="space-y-1.5 px-1 text-sm text-neutral-400">
+              <div class="flex justify-between">
+                <span>Subtotal Pizza</span>
+                <span x-text="'$' + getBasePrice().toFixed(2)"></span>
+              </div>
+              <div x-show="userData.pizzaSelected === 'Crea tu propia'" class="flex justify-between" x-cloak>
+                <span>Ingredientes Extra</span>
+                <span x-text="'$' + getToppingsTotal().toFixed(2)"></span>
+              </div>
+              <div class="flex justify-between text-xs text-neutral-500">
+                <span>Servicio e IVA</span>
+                <span>Incluidos</span>
+              </div>
+              <div class="border-t border-neutral-800 my-2 pt-2 flex justify-between text-neutral-100 font-bold text-base">
+                <span>Total Estimado</span>
+                <span class="text-red-500" x-text="'$' + calculateTotal().toFixed(2)"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Método de Pago Seleccionado -->
+        <div x-show="userData.metodoPago" class="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex items-center gap-2.5" x-cloak>
+          <div class="bg-emerald-500 p-2 rounded-xl text-neutral-900">
+            <i class="fa-solid fa-credit-card"></i>
+          </div>
+          <div>
+            <p class="text-[9px] text-emerald-500 font-bold uppercase tracking-wider">Forma de Pago</p>
+            <p class="text-xs text-neutral-200 font-bold" x-text="userData.metodoPago"></p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Panel Derecho / Interfaz Conversacional de Chatbot (Pizzi) -->
+    <section class="lg:col-span-8 flex flex-col bg-neutral-900 border border-neutral-800 rounded-3xl overflow-hidden shadow-2xl h-[650px] lg:h-[700px]">
+      
+      <!-- Encabezado del Chat -->
+      <div class="bg-neutral-900 px-5 py-4 border-b border-neutral-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <div class="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center text-white shadow-md shadow-red-600/20">
+              <i class="fa-solid fa-pizza-slice"></i>
+            </div>
+            <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-neutral-900 rounded-full"></span>
+          </div>
+          <div>
+            <p class="font-bold text-neutral-100 text-sm flex items-center gap-1.5">
+              Pizzi Bot
+              <span class="text-[10px] bg-red-500/10 text-red-400 font-bold px-2 py-0.5 rounded-full border border-red-500/25">
+                Chef Virtual
+              </span>
+            </p>
+            <p class="text-xs text-neutral-400">En línea para tomar tu orden</p>
+          </div>
+        </div>
+        
+        <div class="text-xs text-neutral-500 flex items-center gap-1.5 font-semibold bg-neutral-800 px-3 py-1.5 rounded-full border border-neutral-700">
+          <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+          Paso: <span x-text="step"></span>
+        </div>
+      </div>
+
+      <!-- Ventana de Chat Dinámica -->
+      <div id="chat-window" class="flex-1 overflow-y-auto p-5 space-y-4 bg-gradient-to-b from-neutral-900 to-neutral-950">
+        
+        <template x-for="msg in messages" :key="msg.id">
+          <div class="space-y-2">
+            
+            <!-- Mensaje Conversacional Estándar -->
+            <div :class="msg.sender === 'user' ? 'flex justify-end' : 'flex justify-start'">
+              <div :class="msg.sender === 'user' ? 'flex flex-row-reverse gap-3 max-w-[85%]' : 'flex gap-3 max-w-[85%]'">
+                
+                <!-- Avatar -->
+                <div :class="msg.sender === 'user' ? 'bg-amber-500 text-neutral-900' : 'bg-red-600 text-white'" class="w-8 h-8 rounded-full flex items-center justify-center text-xs shrink-0 font-extrabold shadow">
+                  <span x-text="msg.sender === 'user' ? 'U' : 'P'"></span>
+                </div>
+
+                <!-- Burbuja de Texto -->
+                <div :class="msg.sender === 'user' ? 'bg-amber-500 text-neutral-950 font-semibold rounded-tr-none' : 'bg-neutral-800 text-neutral-100 rounded-tl-none border border-neutral-800'" class="p-4 rounded-3xl shadow-sm text-sm leading-relaxed whitespace-pre-wrap">
+                  <span x-text="msg.text"></span>
+                  <div :class="msg.sender === 'user' ? 'text-neutral-800' : 'text-neutral-500'" class="text-[9px] mt-1.5 flex justify-end font-semibold" x-text="msg.timestamp"></div>
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Acciones Interactivas Adicionales del Bot -->
+            <div x-show="msg.sender === 'bot' && msg.type" class="pl-11 pr-4 py-1" x-cloak>
+              
+              <!-- 1. Selector de Sucursal -->
+              <div x-show="msg.type === 'branch-selector'" class="mt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-md">
+                  <template x-for="suc in sucursales" :key="suc.id">
+                    <button 
+                      @click="selectBranch(suc)"
+                      class="text-left bg-neutral-800 hover:bg-neutral-700/80 active:bg-neutral-700 border border-neutral-700 hover:border-amber-500/50 p-3.5 rounded-2xl transition duration-200"
+                    >
+                      <p class="font-bold text-xs text-amber-500 flex items-center gap-1">
+                        <i class="fa-solid fa-location-dot"></i> Sucursal
+                      </p>
+                      <p class="text-sm font-semibold text-neutral-200 mt-1" x-text="suc.name"></p>
+                      <p class="text-[10px] text-neutral-400 mt-1 flex items-center gap-1">
+                        <i class="fa-solid fa-phone text-neutral-500"></i> Telf: <span x-text="suc.telf"></span>
+                      </p>
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 2. Menú de Especialidades -->
+              <div x-show="msg.type === 'menu-display'" class="mt-2">
+                <div class="space-y-3 max-w-lg bg-neutral-800/40 border border-neutral-800 rounded-2xl p-4">
+                  <p class="text-xs font-bold text-amber-500 uppercase tracking-widest flex items-center gap-1.5">
+                    <i class="fa-solid fa-sparkles"></i> Nuestro Menú Especial
+                  </p>
+                  <div class="divide-y divide-neutral-800">
+                    <div class="py-2.5 flex justify-between items-center text-sm">
+                      <div>
+                        <p class="font-bold text-neutral-200">🍕 Hawaiana</p>
+                        <p class="text-xs text-neutral-400">Jamón selecto, piña dulce caramelizada y mozzarella.</p>
+                      </div>
+                      <span class="font-extrabold text-neutral-200">Desde $6.99</span>
+                    </div>
+                    <div class="py-2.5 flex justify-between items-center text-sm">
+                      <div>
+                        <p class="font-bold text-neutral-200">🍕 Peperoni</p>
+                        <p class="text-xs text-neutral-400">Rebanadas rústicas de pepperoni madurado con especias.</p>
+                      </div>
+                      <span class="font-extrabold text-neutral-200">Desde $7.49</span>
+                    </div>
+                    <div class="py-2.5 flex justify-between items-center text-sm">
+                      <div>
+                        <p class="font-bold text-neutral-200">🍕 Doble Queso</p>
+                        <p class="text-xs text-neutral-400">Fusión premium de mozzarella láctea y provolone.</p>
+                      </div>
+                      <span class="font-extrabold text-neutral-200">Desde $5.99</span>
+                    </div>
+                    <div class="py-2.5 flex justify-between items-center text-sm">
+                      <div>
+                        <p class="font-bold text-neutral-200">🍕 Embutidos</p>
+                        <p class="text-xs text-neutral-400">Salami, jamón cocido, salchicha alemana y pepperoni.</p>
+                      </div>
+                      <span class="font-extrabold text-neutral-200">Desde $7.99</span>
+                    </div>
+                    <div class="py-2.5 flex justify-between items-center text-sm">
+                      <div>
+                        <p class="font-bold text-amber-500 flex items-center gap-1">✨ Crea tu propia pizza</p>
+                        <p class="text-xs text-neutral-400">Tú eliges los ingredientes perfectos sobre base clásica.</p>
+                      </div>
+                      <span class="font-extrabold text-amber-500">Desde $6.50</span>
+                    </div>
+                  </div>
+                  <div class="pt-2 border-t border-neutral-800">
+                    <button
+                      @click="triggerOrder()"
+                      class="w-full bg-red-600 hover:bg-red-500 active:bg-red-700 text-white font-extrabold text-xs py-3 rounded-xl transition uppercase tracking-wider flex items-center justify-center gap-2"
+                    >
+                      <i class="fa-solid fa-cart-shopping"></i> ¡Pedir ya!
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Selector de Pizzas -->
+              <div x-show="msg.type === 'pizza-selector'" class="mt-2">
+                <div class="grid grid-cols-2 gap-2 max-w-sm">
+                  <template x-for="pizza in Object.keys(pizzaPrices)" :key="pizza">
+                    <button
+                      @click="selectPizza(pizza)"
+                      class="bg-neutral-800 hover:bg-neutral-700/80 active:bg-neutral-700 border border-neutral-700 p-3.5 rounded-xl text-xs font-bold text-neutral-200 transition text-left flex justify-between items-center"
+                    >
+                      <span x-text="(pizza === 'Crea tu propia' ? '🎨 ' : '🍕 ') + pizza"></span>
+                      <i class="fa-solid fa-chevron-right text-neutral-500"></i>
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 4. Creador de Pizza (Toppings) -->
+              <div x-show="msg.type === 'customizer'" class="mt-2">
+                <div class="bg-neutral-800/40 border border-neutral-800 rounded-2xl p-4 max-w-md space-y-4">
+                  <div class="grid grid-cols-2 gap-2">
+                    <template x-for="(price, top) in toppingPrices" :key="top">
+                      <button
+                        @click="toggleTopping(top)"
+                        :class="userData.customToppings.includes(top) ? 'bg-amber-500/10 border-amber-500 text-amber-400' : 'bg-neutral-800 border-neutral-700 hover:bg-neutral-700 text-neutral-300'"
+                        class="p-2.5 rounded-xl border text-left transition flex items-center justify-between"
+                      >
+                        <div>
+                          <p class="text-xs font-bold" x-text="top"></p>
+                          <p class="text-[9px] text-neutral-400" x-text="'+$' + price.toFixed(2)"></p>
+                        </div>
+                        <div x-show="userData.customToppings.includes(top)" class="bg-amber-500 text-neutral-900 rounded-full p-0.5">
+                          <i class="fa-solid fa-check text-[9px] font-bold"></i>
+                        </div>
+                        <div x-show="!userData.customToppings.includes(top)">
+                          <i class="fa-solid fa-plus text-[10px] text-neutral-500"></i>
+                        </div>
+                      </button>
+                    </template>
+                  </div>
+                  <div class="pt-2 border-t border-neutral-800 flex justify-between items-center">
+                    <div class="text-xs text-neutral-400">
+                      Ingredientes: <span class="font-bold text-amber-500" x-text="userData.customToppings.length"></span>
+                    </div>
+                    <button
+                      @click="confirmCustomToppings()"
+                      class="bg-amber-500 hover:bg-amber-400 text-neutral-950 font-extrabold text-xs px-4 py-2 rounded-xl transition flex items-center gap-1"
+                    >
+                      Confirmar <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 5. Selector de Tamaño -->
+              <div x-show="msg.type === 'size-selector'" class="mt-2">
+                <div class="grid grid-cols-3 gap-2.5 max-w-sm">
+                  <template x-for="sz in ['pequeña', 'mediana', 'grande']" :key="sz">
+                    <button
+                      @click="selectSize(sz)"
+                      class="bg-neutral-800 hover:bg-neutral-700 border border-neutral-700 p-3 rounded-xl transition text-center flex flex-col items-center justify-center"
+                    >
+                      <span class="text-xs uppercase font-bold text-neutral-300" x-text="sz"></span>
+                      <span class="text-[10px] text-amber-500 font-extrabold mt-1" x-text="'$' + (pizzaPrices[userData.pizzaSelected]?.[sz] || 0).toFixed(2)"></span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 6. Tarjeta Resumen de Confirmación -->
+              <div x-show="msg.type === 'order-summary-card'" class="mt-2">
+                <div class="bg-neutral-800/40 border border-neutral-800 rounded-3xl p-5 max-w-md space-y-4">
+                  <div class="flex items-center gap-2 text-amber-500 font-bold text-sm border-b border-neutral-800 pb-2">
+                    <i class="fa-solid fa-file-invoice text-base"></i> Resumen de Facturación y Entrega
+                  </div>
+                  <div class="space-y-2.5 text-xs text-neutral-300">
+                    <div class="grid grid-cols-3">
+                      <span class="text-neutral-500 font-medium">Cliente:</span>
+                      <span class="col-span-2 font-bold text-neutral-100" x-text="userData.nombre"></span>
+                    </div>
+                    <div class="grid grid-cols-3">
+                      <span class="text-neutral-500 font-medium">Cédula:</span>
+                      <span class="col-span-2 font-semibold text-neutral-100" x-text="userData.cedula"></span>
+                    </div>
+                    <div class="grid grid-cols-3">
+                      <span class="text-neutral-500 font-medium">Sucursal:</span>
+                      <span class="col-span-2 font-semibold text-neutral-100" x-text="userData.sucursal"></span>
+                    </div>
+                    <div class="grid grid-cols-3">
+                      <span class="text-neutral-500 font-medium">Producto:</span>
+                      <span class="col-span-2 text-neutral-100 font-semibold" x-text="'Pizza ' + userData.pizzaSelected + ' (' + userData.tamanoSelected.toUpperCase() + ')'"></span>
+                    </div>
+                    <div x-show="userData.pizzaSelected === 'Crea tu propia' && userData.customToppings.length > 0" class="grid grid-cols-3">
+                      <span class="text-neutral-500 font-medium">Extras:</span>
+                      <span class="col-span-2 text-neutral-400 italic" x-text="userData.customToppings.join(', ')"></span>
+                    </div>
+                    <div class="border-t border-neutral-800 pt-2.5 flex justify-between text-sm font-bold text-neutral-100">
+                      <span>TOTAL A PAGAR:</span>
+                      <span class="text-red-500 text-base" x-text="'$' + calculateTotal().toFixed(2)"></span>
+                    </div>
+                  </div>
+                  <div class="pt-2 flex gap-2">
+                    <button
+                      @click="modifyOrder()"
+                      class="flex-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-bold text-xs py-2.5 rounded-xl transition"
+                    >
+                      Modificar
+                    </button>
+                    <button
+                      @click="confirmOrder()"
+                      class="flex-1 bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs py-2.5 rounded-xl transition uppercase tracking-wider"
+                    >
+                      Confirmar
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 7. Selector de Método de Pago -->
+              <div x-show="msg.type === 'payment-selector'" class="mt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 max-w-md">
+                  <template x-for="m in [{id: 'Efectivo', d: 'Pago contra entrega'}, {id: 'Tarjeta', d: 'Pago móvil seguro'}, {id: 'Transferencia', d: 'Comprobante digital'}]" :key="m.id">
+                    <button
+                      @click="selectPayment(m.id)"
+                      class="bg-neutral-800 hover:bg-neutral-700/90 active:bg-neutral-700 border border-neutral-700 p-3 rounded-xl transition text-left flex flex-col justify-between"
+                    >
+                      <span class="text-xs font-bold text-amber-500" x-text="m.id"></span>
+                      <span class="text-[9px] text-neutral-400 mt-1" x-text="m.d"></span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 8. Factura Final -->
+              <div x-show="msg.type === 'final-receipt'" class="mt-2">
+                <div class="bg-neutral-900 border border-neutral-800 rounded-3xl p-5 max-w-sm space-y-4 shadow-xl">
+                  <div class="text-center py-2 border-b border-neutral-800">
+                    <div class="inline-flex bg-emerald-500/10 p-2.5 rounded-full text-emerald-500 mb-2">
+                      <i class="fa-solid fa-circle-check text-xl"></i>
+                    </div>
+                    <h4 class="font-extrabold text-neutral-100 text-sm">¡ORDEN RECIBIDA!</h4>
+                    <p class="text-[9px] text-neutral-500 mt-0.5" x-text="'Orden #' + receiptCode"></p>
+                  </div>
+                  <div class="space-y-1 text-xs text-neutral-300">
+                    <div class="flex justify-between">
+                      <span class="text-neutral-500">Estado:</span>
+                      <span class="text-emerald-500 font-bold uppercase text-[10px]">En preparación 🧑‍🍳</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-neutral-500">Tiempo:</span>
+                      <span class="text-neutral-200 font-medium">25-35 mins</span>
+                    </div>
+                    <div class="flex justify-between">
+                      <span class="text-neutral-500">Total Facturado:</span>
+                      <span class="text-red-500 font-extrabold" x-text="'$' + calculateTotal().toFixed(2)"></span>
+                    </div>
+                  </div>
+                  <div class="pt-2">
+                    <button
+                      @click="resetChat()"
+                      class="w-full bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-bold text-xs py-2.5 rounded-xl transition"
+                    >
+                      Pedir otra deliciosa pizza 🍕
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+        </template>
+
+      </div>
+
+      <!-- Barra de Mensajería Inferior -->
+      <form @submit.prevent="handleFormSubmit()" class="p-4 bg-neutral-900 border-t border-neutral-800 flex gap-2">
+        <input
+          type="text"
+          x-model="inputVal"
+          :placeholder="getPlaceholderText()"
+          :disabled="!isTextInputAllowed()"
+          class="flex-1 bg-neutral-950 border border-neutral-800 focus:border-red-500 rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-1 focus:ring-red-500 text-neutral-100 placeholder:text-neutral-600 disabled:opacity-40 disabled:cursor-not-allowed"
+        />
+        <button
+          type="submit"
+          :disabled="!inputVal.trim()"
+          class="bg-red-600 hover:bg-red-500 active:bg-red-700 text-white rounded-2xl p-3 flex items-center justify-center transition disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-red-600/10"
+        >
+          <i class="fa-solid fa-paper-plane text-base"></i>
+        </button>
+      </form>
+
+    </section>
+
+  </main>
+
+  <!-- Footer Corporativo -->
+  <footer class="bg-neutral-950 text-neutral-600 text-center py-5 border-t border-neutral-900 text-[11px] mt-6">
+    <p>© 2026 PIZZI S.A. Todos los derechos reservados. Hecho para los amantes de las buenas pizzas.</p>
+    <p class="mt-1">Pizzi chatbot interactivo versión 2.0.0 • Vuelta Larga, Esmeraldas, Ecuador.</p>
+  </footer>
+
+  <script>
+    // Registro correcto de Alpine.js utilizando alpine:init para evitar race conditions y ReferenceError
+    document.addEventListener('alpine:init', () => {
+      Alpine.data('pizziApp', () => ({
+        step: 'WELCOME',
+        inputVal: '',
+        receiptCode: '',
+        userData: {
+          sucursal: '',
+          nombre: '',
+          cedula: '',
+          pizzaSelected: '',
+          customToppings: [],
+          tamanoSelected: '',
+          metodoPago: ''
+        },
+        messages: [],
+        pizzaPrices: {
+          'Hawaiana': { pequeña: 6.99, mediana: 9.99, grande: 12.99 },
+          'Peperoni': { pequeña: 7.49, mediana: 10.49, grande: 13.49 },
+          'Doble Queso': { pequeña: 5.99, mediana: 8.99, grande: 11.99 },
+          'Embutidos': { pequeña: 7.99, mediana: 11.49, grande: 14.99 },
+          'Crea tu propia': { pequeña: 6.50, mediana: 9.50, grande: 12.50 }
+        },
+        toppingPrices: {
+          'Peperoni': 1.00,
+          'Jamón': 1.00,
+          'Champiñones': 0.75,
+          'Piña': 0.75,
+          'Pimiento': 0.50,
+          'Cebolla': 0.50,
+          'Extra Queso': 1.25,
+          'Tocino': 1.25
+        },
+        sucursales: [
+          { id: 'norte', name: 'Pizzi Norte (Av. Amazonas)', telf: '098-765-4321' },
+          { id: 'sur', name: 'Pizzi Sur (Av. Maldonado)', telf: '099-123-4567' },
+          { id: 'centro', name: 'Pizzi Centro Histórico', telf: '095-888-9999' },
+          { id: 'playa', name: 'Pizzi Malecón (Atacames)', telf: '096-444-2222' }
+        ],
+
+        // Inicializador integrado de Alpine.js que se ejecuta automáticamente al crearse la directiva x-data
+        init() {
+          this.addBotMessage(
+            "¡Hola! 🍕 Bienvenido a **Pizzi**, tu asistente virtual de pizzas hechas con amor. Para empezar a atenderte de la mejor manera, por favor dime, ¿en qué sucursal te encuentras o deseas retirar tu pedido?",
+            'branch-selector'
+          );
+        },
+
+        // Generar un código aleatorio para la orden
+        generateReceiptCode() {
+          this.receiptCode = Math.floor(100000 + Math.random() * 900000);
+        },
+
+        // Añadir burbuja de mensaje de Pizzi (Bot)
+        addBotMessage(text, type = null) {
+          this.messages.push({
+            id: Date.now() + Math.random(),
+            sender: 'bot',
+            text: text,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            type: type
+          });
+          this.scrollToBottom();
+        },
+
+        // Añadir burbuja de mensaje de Usuario
+        addUserMessage(text) {
+          this.messages.push({
+            id: Date.now() + Math.random(),
+            sender: 'user',
+            text: text,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          this.scrollToBottom();
+        },
+
+        // Auto-Scroll al final del Chat
+        scrollToBottom() {
+          setTimeout(() => {
+            const chatWin = document.getElementById('chat-window');
+            if (chatWin) {
+              chatWin.scrollTop = chatWin.scrollHeight;
+            }
+          }, 80);
+        },
+
+        // Comportamiento del placeholder del input según el paso actual
+        getPlaceholderText() {
+          if (this.step === 'NAME') return "Escribe tu nombre completo aquí...";
+          if (this.step === 'CEDULA') return "Escribe tu número de cédula aquí...";
+          return "Interactúa usando los botones dinámicos de arriba...";
+        },
+
+        // Verificar si se permite la barra de texto
+        isTextInputAllowed() {
+          return this.step === 'NAME' || this.step === 'CEDULA';
+        },
+
+        // Manejar el submit del input de texto de la barra de chat
+        handleFormSubmit() {
+          const val = this.inputVal.trim();
+          if (!val) return;
+          this.inputVal = '';
+
+          if (this.step === 'NAME') {
+            this.submitName(val);
+          } else if (this.step === 'CEDULA') {
+            this.submitCedula(val);
+          }
+        },
+
+        // Acciones Conversacionales Reales
+        selectBranch(suc) {
+          this.addUserMessage(`Elegí la sucursal: ${suc.name}`);
+          this.userData.sucursal = suc.name;
+          this.step = 'NAME';
+          
+          setTimeout(() => {
+            this.addBotMessage(`¡Excelente elección! Te atenderemos en **${suc.name}** 📍.\n\nPor favor, facilítame tu **nombre completo** para personalizar tu pedido:`);
+          }, 600);
+        },
+
+        submitName(name) {
+          this.addUserMessage(name);
+          this.userData.nombre = name;
+          this.step = 'CEDULA';
+
+          setTimeout(() => {
+            this.addBotMessage(`¡Mucho gusto, ${name}! 😊 Ahora, para fines de facturación y despacho, por favor ingresa tu **número de cédula o identificación**:`);
+          }, 600);
+        },
+
+        submitCedula(cedula) {
+          if (cedula.length < 5) {
+            this.addBotMessage("⚠️ El número de identificación ingresado parece muy corto. Por favor, digita tu número de cédula correcto:");
+            return;
+          }
+          this.addUserMessage(`Mi cédula es: ${cedula}`);
+          this.userData.cedula = cedula;
+          this.step = 'MAIN_MENU';
+
+          setTimeout(() => {
+            this.addBotMessage(`¡Identificación registrada de manera segura! ✅\n\nAquí tienes nuestro espectacular **Menú de Especialidades**. Contamos con pizzas preparadas al instante o puedes diseñar tu propia creación:`, 'menu-display');
+          }, 600);
+        },
+
+        triggerOrder() {
+          this.addUserMessage("¡Quiero pedir ya!");
+          this.step = 'CHOOSE_PIZZA';
+
+          setTimeout(() => {
+            this.addBotMessage("¡Perfecto, manos a la obra! 🛍️ ¿Qué especialidad te gustaría disfrutar hoy?", 'pizza-selector');
+          }, 600);
+        },
+
+        selectPizza(pizza) {
+          this.addUserMessage(`Elegí la pizza: ${pizza}`);
+          this.userData.pizzaSelected = pizza;
+          this.userData.customToppings = [];
+
+          if (pizza === 'Crea tu propia') {
+            this.step = 'CUSTOMIZE';
+            setTimeout(() => {
+              this.addBotMessage("¡Hora de crear tu obra maestra! 🧑‍🍳 Selecciona todos los ingredientes extras que desees para tu base clásica con mozzarella:", 'customizer');
+            }, 600);
+          } else {
+            this.step = 'CHOOSE_SIZE';
+            setTimeout(() => {
+              this.addBotMessage(`¡Qué excelente gusto! La pizza de **${pizza}** es increíble.\n\nAhora, ¿qué tamaño deseas para tu pizza?`, 'size-selector');
+            }, 600);
+          }
+        },
+
+        toggleTopping(top) {
+          if (this.userData.customToppings.includes(top)) {
+            this.userData.customToppings = this.userData.customToppings.filter(item => item !== top);
+          } else {
+            this.userData.customToppings.push(top);
+          }
+        },
+
+        confirmCustomToppings() {
+          const list = this.userData.customToppings.length > 0 ? this.userData.customToppings.join(', ') : 'solo queso base';
+          this.addUserMessage(`Pizza personalizada con: ${list}`);
+          this.step = 'CHOOSE_SIZE';
+
+          setTimeout(() => {
+            this.addBotMessage("¡Tu pizza personalizada luce deliciosa! 🤤 Elige el tamaño para prepararla ahora:", 'size-selector');
+          }, 600);
+        },
+
+        selectSize(size) {
+          this.addUserMessage(`Elegí tamaño: ${size.toUpperCase()}`);
+          this.userData.tamanoSelected = size;
+          this.step = 'CONFIRM';
+
+          setTimeout(() => {
+            this.addBotMessage("¡Maravilloso! He recopilado todos los detalles. Confirma el resumen de tu pedido antes de proceder al pago:", 'order-summary-card');
+          }, 600);
+        },
+
+        modifyOrder() {
+          this.addUserMessage("Quiero cambiar mi pizza");
+          this.step = 'CHOOSE_PIZZA';
+          this.userData.pizzaSelected = '';
+          this.userData.tamanoSelected = '';
+          this.userData.customToppings = [];
+
+          setTimeout(() => {
+            this.addBotMessage("No te preocupes. Selecciona una nueva especialidad de pizza:", 'pizza-selector');
+          }, 600);
+        },
+
+        confirmOrder() {
+          this.addUserMessage("¡Confirmar mi pedido!");
+          this.step = 'PAYMENT';
+
+          setTimeout(() => {
+            this.addBotMessage("¡Excelente! Tu pedido ha sido confirmado de manera exitosa. 🎉\n\nPor último, por favor selecciona tu **método de pago** para completar la orden:", 'payment-selector');
+          }, 600);
+        },
+
+        selectPayment(payment) {
+          this.addUserMessage(`Pagaré con: ${payment}`);
+          this.userData.metodoPago = payment;
+          this.generateReceiptCode();
+          this.step = 'FINISHED';
+
+          setTimeout(() => {
+            this.addBotMessage(`¡Perfecto! Tu pago mediante **${payment}** se está procesando.\n\nHemos enviado tu orden inmediatamente a nuestra cocina de **${this.userData.sucursal}**.\n\n⏱️ **Tiempo estimado de entrega:** 25 a 35 minutos.\n\n¡Muchas gracias por ordenar en Pizzi! ¡Disfruta tu deliciosa pizza! 🍕❤️`, 'final-receipt');
+          }, 600);
+        },
+
+        // Cálculos Auxiliares
+        getBasePrice() {
+          const pizza = this.userData.pizzaSelected;
+          const size = this.userData.tamanoSelected || 'mediana';
+          if (!pizza) return 0;
+          return this.pizzaPrices[pizza]?.[size] || 0;
+        },
+
+        getToppingsTotal() {
+          if (this.userData.pizzaSelected !== 'Crea tu propia') return 0;
+          return this.userData.customToppings.reduce((total, top) => total + (this.toppingPrices[top] || 0), 0);
+        },
+
+        calculateTotal() {
+          return this.getBasePrice() + this.getToppingsTotal();
+        },
+
+        // Reiniciar chatbot por completo
+        resetChat() {
+          this.step = 'WELCOME';
+          this.inputVal = '';
+          this.receiptCode = '';
+          this.userData = {
+            sucursal: '',
+            nombre: '',
+            cedula: '',
+            pizzaSelected: '',
+            customToppings: [],
+            tamanoSelected: '',
+            metodoPago: ''
+          };
+          this.messages = [];
+          this.init();
+        }
+      }));
+    });
+  </script>
+</body>
